@@ -273,6 +273,8 @@ class Emulator:
         self.speed = speed
         self.gen = 0
         self.fw = FirmwareState()
+        self.screen_path = os.path.join(workdir, 'screen.ppm')
+        self.screen_vt_us = 0
 
     def network_for(self, image):
         """(args, badge): runner arguments, empty when offline. With --net-profile only for an image the profile
@@ -397,6 +399,7 @@ class Emulator:
                 self.speed, note = 1.0, 'speed set to 1×: ' + NET_SPEED_ERROR
             self.net_live = live
             cmd = [self.net['exe'] if live else self.exe, '--flash', src, '--flash-out', flashp, '--speed', str(self.speed)]
+            cmd += ['--fb', self.screen_path, '--fb-period', '100', '--fb-flip', 'x']
             cmd += net_args
             if image.get('elf'):
                 try:
@@ -511,6 +514,9 @@ class Emulator:
                 self._publish(gen, {'t': 'stages', 'list': stages[-40:]}, key='stages')
             elif t == 'stat':
                 self._publish(gen, e, key='stat')
+            elif t == 'frame':
+                self.screen_vt_us = e.get('vt_us', self.screen_vt_us)
+                self._publish(gen, e, key='frame')
             elif t == 'net':
                 if fw.net_event(e):
                     self._publish(gen, fw.snapshot(), key='fw')
@@ -608,6 +614,17 @@ def make_handler(hub, emu, port, workdir):
                 self._json(200, {'image': hub.snap.get('image'), 'profiles': list(PROFILES)})
             elif path == '/api/flash':
                 self._download_flash(urllib.parse.parse_qs(u.query).get('sha', [''])[0])
+            elif path == '/api/frame':
+                try:
+                    with open(emu.screen_path, 'rb') as f:
+                        frame = f.read()
+                    header = b'P6\n240 240\n255\n'
+                    if not frame.startswith(header) or len(frame) != len(header) + 240 * 240 * 3:
+                        raise ValueError('frame is incomplete')
+                    self._send(200, frame, 'image/x-portable-pixmap',
+                               [('X-Frame-VT-Us', str(emu.screen_vt_us))])
+                except (OSError, ValueError):
+                    self._send(204, b'', 'text/plain')
             else:
                 self._send(404, b'not found\n', 'text/plain')
 

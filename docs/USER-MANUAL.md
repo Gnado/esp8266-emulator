@@ -447,9 +447,9 @@ before with its `.elf`.
 ### Page layout
 
 The header carries the image chip, the profile menu and the live readouts. Below
-it, the left column holds the **Board**, **Boot**, **Signals** and **Network**
-cards, and the **Serial console** fills the right. In a narrow window the cards
-stack: Board first, then the console, then the rest.
+it, the left column holds the **Board**, **ST7789 screen**, **Boot**, **Signals**
+and **Network** cards, and the **Serial console** fills the right. In a narrow
+window the cards stack: Board first, then the console, then the rest.
 
 | Header item | Meaning |
 | --- | --- |
@@ -460,6 +460,10 @@ stack: Board first, then the console, then the rest.
 | `MIPS` | Million guest instructions per host second, with a sparkline |
 | `boot` | Boot number since the image was loaded or the flash erased; every reset adds one |
 | Stage pill | Current boot stage, red `halted` if execution stopped, `stopped` if the emulator process ended, `disconnected` if the page lost contact with the server |
+
+The **ST7789 screen** card shows the latest changed panel frame, the measured
+frame rate and the guest emulated time when that frame was captured. The
+experimental panel model is described in [ST7789 display](ST7789.md).
 
 ### Board
 

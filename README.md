@@ -28,6 +28,9 @@ Know its limits:
   [virtual network](docs/NETWORKING.md) gives Arduino 3.1.2 firmware Wi-Fi that
   reaches only your own computer, so you can test MQTT and OTA against local
   services.
+- **Display output.** The experimental ST7789 model supports 240×240 RGB565
+  panels on the GeekMagic HSPI wiring and shows changed frames in the GUI.
+  Other displays and panel wiring are not modeled.
 - **Idealized timing.** It counts one instruction per cycle and treats flash
   writes as instant. It is a functional debugger, not a cycle-accurate or
   electrical model.
@@ -115,6 +118,7 @@ example's button, relay and LED on a faceplate.
 | --- | --- |
 | Header | Image name and hash, emulated time, speed (1×, ¼× or max), MIPS, boot count, current stage |
 | Board | ESP-12F drawing with each pin's live level and mode. Click a pad to drive it LOW, HIGH or release it. |
+| ST7789 screen | Live 240×240 panel preview, measured FPS and the emulated time of the displayed frame |
 | Boot | ROM → eboot → app → SDK → `setup()` → `loop()` timeline, and the reason for every reset |
 | Signals | Logic-analyzer trace of recent pin changes |
 | Network | Soft AP and station state, as reported by the firmware; on the virtual network, its IP, packet counts and a link to its web server |
@@ -162,7 +166,7 @@ the image. The GUI server only listens on 127.0.0.1 and refuses other host names
 | Folder | Contents |
 | --- | --- |
 | `emulator.cmd`, `emulator.command`, `run-gui.sh` | One-command launchers for Windows, macOS and Linux |
-| `src/` | The emulator in C: CPU, ROM services, peripherals, networking adapter |
+| `src/` | The emulator in C: CPU, ROM services, peripherals, ST7789 model and networking adapter |
 | `gui/` | Local web server (Python standard library) and the single-page GUI |
 | `scripts/` | Reports, regression, OTA, profiling and symbol tools |
 | `tests/` | C and Python tests run by `make check` |
@@ -178,6 +182,7 @@ the image. The GUI server only listens on 127.0.0.1 and refuses other host names
 3. [Testing](docs/TESTING.md): regression fixtures, OTA tests and performance.
 4. [Virtual networking](docs/NETWORKING.md): the experimental network adapter.
 5. [Architecture](docs/ARCHITECTURE.md): how the emulator works inside, and its event protocol.
+6. [ST7789 display](docs/ST7789.md): supported panel behavior, wiring and limits.
 6. [Board comparison](docs/BOARD-COMPARISON.md): comparing against a physical board.
 7. [Fleet plan](docs/FLEET-PLAN.md): proposal for ten devices at once with a 3D view.
 

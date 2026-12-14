@@ -117,6 +117,27 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(fw.ap_ip, '192.168.4.1')
         self.assertIsNone(fw.ap_note)
 
+    def test_frame_endpoint_returns_complete_ppm_with_emulated_timestamp(self):
+        header = b'P6\n240 240\n255\n'
+        frame = header + bytes(240 * 240 * 3)
+        Path(self.emu.screen_path).write_bytes(frame)
+        self.emu.screen_vt_us = 1234567
+
+        status, body = self.request(b'', '/api/frame', method='GET')
+
+        self.assertEqual(status, 200)
+        self.assertEqual(body, frame)
+        self.assertEqual(self.sent_headers['X-Frame-VT-Us'], '1234567')
+        self.assertEqual(self.sent_headers['Content-Type'], 'image/x-portable-pixmap')
+
+    def test_frame_endpoint_skips_missing_or_partial_frame(self):
+        status, body = self.request(b'', '/api/frame', method='GET')
+        self.assertEqual((status, body), (204, b''))
+
+        Path(self.emu.screen_path).write_bytes(b'P6\n240 240\n255\npartial')
+        status, body = self.request(b'', '/api/frame', method='GET')
+        self.assertEqual((status, body), (204, b''))
+
     def read_uart_events(self, events, gen=None):
         raw = ''.join(json.dumps(e) + '\n' for e in events).encode()
         proc = SimpleNamespace(stdout=io.BytesIO(raw), poll=lambda: 0)
@@ -155,6 +176,11 @@ class GuiTests(unittest.TestCase):
         old = dict(self.hub.snap['fw'])
         self.read_uart_events([self.uart('scandone\n')], gen=self.emu.gen - 1)
         self.assertEqual(self.hub.snap['fw'], old)
+
+    def test_frame_events_update_the_emulated_capture_time(self):
+        self.read_uart_events([{'t': 'frame', 'vt_us': 246810, 'frames': 4}])
+        self.assertEqual(self.emu.screen_vt_us, 246810)
+        self.assertEqual(self.hub.snap['frame']['vt_us'], 246810)
 
     def test_atomic_storage_preserves_old_contents_until_publication(self):
         for suffix in ('.bin', '.elf', '.json'):
