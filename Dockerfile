@@ -15,7 +15,7 @@ RUN apt-get update \
 WORKDIR /src
 COPY Makefile ./
 COPY src ./src
-RUN make -j"$(nproc)" build/esp8266emu build/esp8266emu-net
+RUN make build/esp8266emu build/esp8266emu-net
 
 FROM debian:bookworm-slim
 
