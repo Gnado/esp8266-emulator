@@ -330,7 +330,9 @@ virtual network: on for a .bin dropped with its .elf (Arduino core 3.1.2/lwIP2);
 | `--bin FILE` | none | Boot this image at startup. Without it the page waits for you to drop a file. |
 | `--elf FILE` | none | Matching ELF for `setup()`/`loop()` tracking and the virtual network |
 | `--profile-file FILE` | none | Load a [GPIO profile](#8-gpio-profiles) and make it the default view |
-| `--port N` | `8266` | Port on 127.0.0.1 |
+| `--port N` | `8266` | Port on the listen address |
+| `--listen ADDR` | `127.0.0.1` | IPv4 interface to bind; `0.0.0.0` listens on every interface (used in Docker) |
+| `--allow-host HOST[:PORT]` | none | Extra `Host` name accepted by the DNS-rebinding guard, for reverse proxies. Repeatable. |
 | `--speed X` | `1` | Initial speed: `1` real time, `0` as fast as possible. Networked images run at `1` or slower. |
 | `--workdir DIR` | `~/.cache/esp8266-emulator` | Where uploaded images and saved flash are kept |
 | `--offline` | off | Never use the virtual network |

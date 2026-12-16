@@ -86,6 +86,8 @@ class GuiTests(unittest.TestCase):
         if not any(k.lower()=='content-length' for k, _ in headers):
             h.headers['Content-Length'] = str(len(body))
         for key, val in headers:
+            if key.lower() == 'host':
+                del h.headers['Host']
             h.headers[key] = val
         h.rfile = io.BytesIO(body)
         response = []
@@ -116,6 +118,15 @@ class GuiTests(unittest.TestCase):
         self.assertTrue(fw.softap)
         self.assertEqual(fw.ap_ip, '192.168.4.1')
         self.assertIsNone(fw.ap_note)
+
+    def test_prebuilt_network_runner_needs_no_makefile(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'build'))
+            exe = os.path.join(d, 'build', 'esp8266emu-net')
+            Path(exe).write_bytes(b'')
+            with patch.object(server, 'CHIP', d), patch.object(server.subprocess, 'run') as run:
+                self.assertEqual(server.build_net_runner(required=False), exe)
+                run.assert_not_called()
 
     def test_frame_endpoint_returns_complete_ppm_with_emulated_timestamp(self):
         header = b'P6\n240 240\n255\n'
@@ -453,6 +464,26 @@ class GuiTests(unittest.TestCase):
                 with self.subTest(method=method,path=path,headers=headers):
                     status,_=self.request(method=method,path=path,headers=headers)
                     self.assertEqual(status,403)
+
+    def test_host_guard_allows_loopback_ip_literals_and_configured_names(self):
+        for host in ('localhost:9000', '127.0.0.1:8266', '192.168.1.5:8266', '[::1]:8266'):
+            with self.subTest(host=host):
+                status, _ = self.request(method='GET', path='/api/state', headers=[('Host', host)])
+                self.assertEqual(status, 200)
+        self.assertFalse(server.host_allowed('foreign.invalid'))
+        self.assertTrue(server.host_allowed('emu.example.com:9000', ['emu.example.com']))
+        self.assertTrue(server.host_allowed('emu.example.com:9000', ['emu.example.com:9000']))
+        self.assertFalse(server.host_allowed('emu.example.com:9001', ['emu.example.com:9000']))
+        self.assertFalse(server.host_allowed('not a host'))
+
+    def test_origin_guard_accepts_same_origin_on_loopback_and_ip_literals(self):
+        for origin in ('http://localhost:9000', 'http://127.0.0.1:8266', 'http://192.168.1.5:8266'):
+            self.assertTrue(server.origin_allowed(origin), origin)
+        for origin in ('http://foreign.invalid', 'null', 'file:///tmp/x', 'http://192.168.1.5:8266/path'):
+            self.assertFalse(server.origin_allowed(origin), origin)
+        status, _ = self.request(method='GET', path='/api/state',
+                                 headers=[('Host', 'localhost:9000'), ('Origin', 'http://localhost:9000')])
+        self.assertEqual(status, 200)
 
     def test_invalid_commands_return_json_error(self):
         for body in (b'[]', b'{"cmd":"pin"}', b'{"cmd":"pin","pin":{},"level":0}',

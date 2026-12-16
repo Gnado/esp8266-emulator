@@ -112,6 +112,22 @@ Start with `.\emulator.cmd -ProfileFile examples\gpio-profile.json` (or
 `bash run-gui.sh --profile-file examples/gpio-profile.json`) to also see the
 example's button, relay and LED on a faceplate.
 
+### Or run it in Docker
+
+The published image includes the emulator, GUI, ST7789 model and virtual
+network runner; no local toolchain is needed:
+
+```sh
+docker run --rm -p 127.0.0.1:8266:8266 \
+  -v esp8266-emu-data:/data \
+  gnado/esp8266-emulator
+```
+
+Open **http://localhost:8266/** and drop `firmware.bin` with its `.elf` as
+above. Add `--internet` after the image name to let guest firmware reach the
+internet; uploads and saved flash persist in the `/data` volume. See
+[Docker](docs/DOCKER.md) for options, bind mounts and security notes.
+
 ## What the GUI shows
 
 | Part | What it gives you |
@@ -158,7 +174,8 @@ flowchart LR
 
 The firmware runs instruction by instruction, exactly as it was built. The
 emulator stands in for the chip's mask ROM and its peripherals; it never patches
-the image. The GUI server only listens on 127.0.0.1 and refuses other host names.
+the image. The GUI server listens on 127.0.0.1 by default and refuses foreign host names;
+`--listen 0.0.0.0` is what the Docker image uses inside the container.
 [Architecture](docs/ARCHITECTURE.md) has the details.
 
 ## Repository layout
@@ -183,8 +200,9 @@ the image. The GUI server only listens on 127.0.0.1 and refuses other host names
 4. [Virtual networking](docs/NETWORKING.md): the experimental network adapter.
 5. [Architecture](docs/ARCHITECTURE.md): how the emulator works inside, and its event protocol.
 6. [ST7789 display](docs/ST7789.md): supported panel behavior, wiring and limits.
-6. [Board comparison](docs/BOARD-COMPARISON.md): comparing against a physical board.
-7. [Fleet plan](docs/FLEET-PLAN.md): proposal for ten devices at once with a 3D view.
+7. [Docker](docs/DOCKER.md): running the published container image.
+8. [Board comparison](docs/BOARD-COMPARISON.md): comparing against a physical board.
+9. [Fleet plan](docs/FLEET-PLAN.md): proposal for ten devices at once with a 3D view.
 
 ## Contributing
 
